@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | LidiumPass</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&family=Outfit:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lidium: {
+                            purple: '#7B1FA2',
+                            dark: '#0A0A0A',
+                            gray: '#C0C0C0',
+                            light: '#F5F5F5',
+                            admin: '#FF3B30'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        'open-sans': ['Open Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #F5F5F5;
+            overflow-x: hidden;
+            position: relative;
+            overscroll-behavior-y: none;
+        }
+
+        .orb-1, .orb-2 {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.5;
+        }
+        .orb-1 { width: 400px; height: 400px; background: rgba(123, 31, 162, 0.3); top: -100px; left: -100px; }
+        .orb-2 { width: 350px; height: 350px; background: rgba(255, 59, 48, 0.15); bottom: -50px; right: -50px; }
+
+        .digital-id-card {
+            background: linear-gradient(145deg, rgba(30, 30, 30, 0.8) 0%, rgba(15, 15, 15, 0.9) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .admin-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .admin-btn:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-2px); }
+
+        #scanning-screen {
+            position: fixed; inset: 0; background: #0A0A0A; z-index: 999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .scan-line {
+            width: 150px; height: 2px; background: #7B1FA2;
+            box-shadow: 0 0 15px #7B1FA2, 0 0 30px #7B1FA2; position: absolute;
+            animation: scan 1.2s ease-in-out infinite alternate;
+        }
+        @keyframes scan { 0% { transform: translateY(-40px); opacity: 0.2; } 100% { transform: translateY(40px); opacity: 1; } }
+        
+        .copy-feedback {
+            position: absolute; top: -25px; left: 50%; transform: translateX(-50%);
+            background: #fff; color: #000; font-size: 10px; padding: 2px 6px; border-radius: 4px;
+            opacity: 0; transition: opacity 0.2s; pointer-events: none;
+        }
+        .copied .copy-feedback { opacity: 1; }
+
+        .modal-input {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 14px 16px;
+            width: 100%;
+            font-size: 14px;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .modal-input:focus { border-color: #7B1FA2; outline: none; box-shadow: 0 0 15px rgba(123, 31, 162, 0.2); }
+
+        /* Selector de fecha personalizado (mínimo estilo para dark mode) */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.5;
+            cursor: pointer;
+        }
+
+        .status-option input:checked + div {
+            border-color: currentColor;
+            background: rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-4 pt-6 sm:justify-center">
+
+    <div class="orb-1"></div>
+    <div class="orb-2"></div>
+
+    <div id="scanning-screen">
+        <div class="relative w-24 h-24 flex items-center justify-center mb-6">
+            <i class="fa-solid fa-user-shield text-5xl text-white/10"></i>
+            <div class="scan-line"></div>
+        </div>
+        <p class="text-white font-mono tracking-widest uppercase text-xs animate-pulse">Abriendo panel admin...</p>
+    </div>
+
+    <div id="main-content" class="w-full max-w-sm opacity-0 transition-opacity duration-700 hidden">
+        
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center gap-2">
+                <svg width="22" height="22" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 0L24.4903 15.5097L40 20L24.4903 24.4903L20 40L15.5097 24.4903L0 20L15.5097 15.5097L20 0Z" fill="#7B1FA2"/>
+                </svg>
+                <h1 class="text-lg font-bold tracking-widest text-white">LIDIUM</h1>
+            </div>
+            <div class="bg-lidium-admin/20 border border-lidium-admin/30 text-lidium-admin text-[10px] font-black px-4 py-1.5 rounded-full tracking-widest uppercase flex items-center gap-2 shadow-xl">
+                <i class="fa-solid fa-shield-halved text-[9px]"></i> MODO ADMIN
+            </div>
+        </div>
+
+        <main class="digital-id-card w-full rounded-3xl p-6 mb-6 relative">
+            <div class="flex justify-between items-start mb-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-lidium-purple to-black border border-white/10 flex items-center justify-center shadow-lg">
+                        <span class="text-xl font-bold text-white" id="client-initials">CM</span>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-white leading-tight tracking-tight" id="display-client-name">Carlos Mendoza</h2>
+                        <p class="text-lidium-gray text-xs mt-0.5 font-medium" id="display-client-brand">@TuMarcaOficial</p>
+                    </div>
+                </div>
+                <button id="btn-open-config" class="flex items-center justify-center w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 transition-colors border border-white/10 text-lidium-gray hover:text-white">
+                    <i class="fa-solid fa-gear text-xs"></i>
+                </button>
+            </div>
+
+            <div class="bg-black/50 rounded-2xl p-4 border border-white/5 mb-5 font-open-sans">
+                <div class="flex justify-between items-center mb-3.5 pb-3.5 border-b border-white/5">
+                    <span class="text-[10px] text-lidium-gray uppercase tracking-widest font-bold">ID Cliente</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-white text-sm font-bold tracking-tight" id="display-client-id">LP-GR-M-CM26</span>
+                        <button id="copy-id-btn" class="relative text-lidium-purple hover:text-white transition-colors">
+                            <i class="fa-regular fa-copy text-xs"></i>
+                            <span class="copy-feedback">Copiado</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-[10px] text-lidium-gray uppercase tracking-widest font-bold">Estado Acceso</span>
+                    <div id="status-badge" class="flex items-center gap-2 font-black text-[11px] uppercase tracking-widest text-green-400">
+                        <div class="w-2 h-2 rounded-full bg-current shadow-[0_0_10px_currentColor] animate-pulse"></div>
+                        <span id="status-text">Activo</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="bg-white/5 rounded-xl py-2.5 border border-white/5">
+                    <p class="text-white font-bold text-xl" id="display-orders">14</p>
+                    <p class="text-[9px] text-lidium-gray uppercase tracking-widest mt-1">Pedidos</p>
+                </div>
+                <div class="bg-white/5 rounded-xl py-2.5 border border-white/5">
+                    <p class="text-white font-bold text-xl" id="display-renewal-days">00</p>
+                    <p class="text-[9px] text-lidium-gray uppercase tracking-widest mt-1">Días Renov.</p>
+                </div>
+                <div class="bg-gradient-to-br from-lidium-purple to-lidium-purple/40 rounded-xl py-2.5 border border-white/20 shadow-lg shadow-purple-900/30">
+                    <p class="text-white font-black text-xl" id="display-plan-short">GR</p>
+                    <p class="text-white/80 font-black text-[9px] uppercase tracking-widest mt-1">Plan</p>
+                </div>
+            </div>
+        </main>
+
+        <h3 class="text-[10px] font-bold text-lidium-gray uppercase tracking-[0.2em] mb-4 px-1 text-left">Herramientas de Gestión</h3>
+        
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <a id="btn-link-board" href="#" target="_blank" class="admin-btn w-full py-5 rounded-3xl flex flex-col items-center justify-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400">
+                    <i class="fa-brands fa-trello text-2xl"></i>
+                </div>
+                <span class="text-white text-[11px] font-bold uppercase tracking-wider">Tablero Cliente</span>
+            </a>
+            
+            <a id="btn-link-whatsapp" href="#" target="_blank" class="admin-btn w-full py-5 rounded-3xl flex flex-col items-center justify-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center text-green-400">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                </div>
+                <span class="text-white text-[11px] font-bold uppercase tracking-wider">WhatsApp Cliente</span>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <button id="btn-open-billing" class="admin-btn w-full py-4 rounded-2xl flex items-center justify-center gap-2 text-lidium-light text-xs font-black uppercase tracking-widest bg-white/5">
+                <i class="fa-solid fa-file-invoice-dollar text-lidium-purple"></i> Facturar
+            </button>
+            <button id="btn-open-status" class="admin-btn w-full py-4 rounded-2xl flex items-center justify-center gap-2 text-lidium-light text-xs font-black uppercase tracking-widest border-lidium-admin/20">
+                <i class="fa-solid fa-power-off text-lidium-admin"></i> Estado
+            </button>
+        </div>
+
+        <div class="mt-8 bg-[#111] rounded-3xl p-5 border border-white/5 shadow-inner text-left">
+            <div class="flex justify-between items-center mb-3">
+                <h4 class="text-[10px] text-lidium-gray uppercase tracking-[0.2em] font-black"><i class="fa-regular fa-note-sticky mr-2 text-lidium-purple"></i> Notas Internas</h4>
+                <button id="btn-open-notes" class="bg-lidium-purple/20 text-lidium-purple text-[9px] font-black px-2 py-0.5 rounded border border-lidium-purple/30 hover:bg-lidium-purple hover:text-white transition-all uppercase tracking-tighter">Editar</button>
+            </div>
+            <p id="display-notes" class="text-xs text-lidium-light/70 leading-relaxed italic font-medium">
+                "Cargando..."
+            </p>
+        </div>
+    </div>
+
+    <!-- MODALES -->
+    <div id="modal-billing" class="fixed inset-0 z-[1000] hidden flex items-end justify-center sm:items-center">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md modal-backdrop opacity-0 transition-opacity duration-300"></div>
+        <div class="relative w-full max-w-sm bg-[#0E0E0E] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-7 transform translate-y-full transition-transform duration-300">
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6"></div>
+            <h3 class="text-xl font-extrabold text-white mb-6">Nueva Factura</h3>
+            <div class="space-y-5">
+                <input type="number" id="bill-amount" placeholder="699.00" class="modal-input">
+                <select id="bill-concept" class="modal-input appearance-none">
+                    <option value="Membresía LidiumPass">Membresía LidiumPass</option>
+                    <option value="Proyecto de Branding">Proyecto de Branding</option>
+                </select>
+            </div>
+            <button id="btn-action-bill" class="w-full py-4 rounded-2xl bg-lidium-purple text-white font-black mt-8 shadow-xl uppercase text-xs tracking-widest">Enviar por WhatsApp</button>
+            <button class="w-full py-3 text-lidium-gray text-[10px] font-bold mt-2 btn-close-any-modal uppercase tracking-widest">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modal-status" class="fixed inset-0 z-[1000] hidden flex items-end justify-center sm:items-center">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md modal-backdrop opacity-0 transition-opacity duration-300"></div>
+        <div class="relative w-full max-w-sm bg-[#0E0E0E] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-7 transform translate-y-full transition-transform duration-300 text-left">
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6 text-center"></div>
+            <h3 class="text-xl font-extrabold text-white mb-6 text-center">Gestionar Acceso</h3>
+            <div class="space-y-3">
+                <label class="status-option text-green-500 cursor-pointer block group">
+                    <input type="radio" name="status-radio" value="Activo" class="hidden" checked>
+                    <div class="flex items-center justify-between p-5 rounded-2xl border border-white/5 group-hover:border-white/20 transition-all">
+                        <span class="text-sm font-bold">ACTIVO <br><span class="text-[10px] font-normal text-lidium-gray uppercase">Acceso normal</span></span>
+                        <div class="dot-outer w-5 h-5 rounded-full border-2 border-current flex items-center justify-center"><div class="dot-inner w-2.5 h-2.5 rounded-full bg-current opacity-0 transition-opacity"></div></div>
+                    </div>
+                </label>
+                <label class="status-option text-yellow-500 cursor-pointer block group">
+                    <input type="radio" name="status-radio" value="Pausado" class="hidden">
+                    <div class="flex items-center justify-between p-5 rounded-2xl border border-white/5 group-hover:border-white/20 transition-all">
+                        <span class="text-sm font-bold">PAUSADO <br><span class="text-[10px] font-normal text-lidium-gray uppercase">Sin tareas nuevas</span></span>
+                        <div class="dot-outer w-5 h-5 rounded-full border-2 border-current flex items-center justify-center"><div class="dot-inner w-2.5 h-2.5 rounded-full bg-current opacity-0 transition-opacity"></div></div>
+                    </div>
+                </label>
+                <label class="status-option text-red-500 cursor-pointer block group">
+                    <input type="radio" name="status-radio" value="Suspendido" class="hidden">
+                    <div class="flex items-center justify-between p-5 rounded-2xl border border-white/5 group-hover:border-white/20 transition-all">
+                        <span class="text-sm font-bold uppercase text-left">Suspendido <br><span class="text-[10px] font-normal text-lidium-gray uppercase">Falta de pago</span></span>
+                        <div class="dot-outer w-5 h-5 rounded-full border-2 border-current flex items-center justify-center"><div class="dot-inner w-2.5 h-2.5 rounded-full bg-current opacity-0 transition-opacity"></div></div>
+                    </div>
+                </label>
+            </div>
+            <button id="btn-action-status" class="w-full py-4 rounded-2xl bg-white text-black font-black mt-8 uppercase text-xs tracking-widest shadow-xl">Guardar Estado</button>
+            <button class="w-full py-3 text-lidium-gray text-[10px] font-bold mt-2 btn-close-any-modal uppercase tracking-widest">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIG (FECHA AUTOMÁTICA) -->
+    <div id="modal-config" class="fixed inset-0 z-[1000] hidden flex items-end justify-center sm:items-center">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md modal-backdrop opacity-0 transition-opacity duration-300"></div>
+        <div class="relative w-full max-w-sm bg-[#0E0E0E] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-7 transform translate-y-full transition-transform duration-300 text-left">
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6"></div>
+            <h3 class="text-xl font-extrabold text-white mb-6">Ajustes de Cliente</h3>
+            <div class="space-y-4">
+                <input type="text" id="cfg-name" placeholder="Nombre" class="modal-input">
+                <input type="text" id="cfg-brand" placeholder="Marca" class="modal-input">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] text-lidium-gray uppercase tracking-widest mb-1.5 font-bold">Pedidos</label>
+                        <input type="number" id="cfg-orders" class="modal-input">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-lidium-gray uppercase tracking-widest mb-1.5 font-bold text-lidium-purple">Fecha Renov.</label>
+                        <input type="date" id="cfg-renewal-date" class="modal-input">
+                    </div>
+                </div>
+                <input type="tel" id="cfg-whatsapp" placeholder="WhatsApp" class="modal-input">
+                <input type="url" id="cfg-board" placeholder="Tablero" class="modal-input">
+                <input type="text" id="cfg-plan-code" placeholder="Código Plan" class="modal-input">
+            </div>
+            <button id="btn-action-config" class="w-full py-4 rounded-2xl bg-lidium-purple text-white font-black mt-8 uppercase text-xs tracking-widest">Actualizar Datos</button>
+            <button class="w-full py-3 text-lidium-gray text-[10px] font-bold mt-2 btn-close-any-modal uppercase tracking-widest text-center block">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modal-notes" class="fixed inset-0 z-[1000] hidden flex items-end justify-center sm:items-center">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md modal-backdrop opacity-0 transition-opacity duration-300"></div>
+        <div class="relative w-full max-w-sm bg-[#0E0E0E] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-7 transform translate-y-full transition-transform duration-300">
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6"></div>
+            <h3 class="text-lg font-extrabold text-white mb-4">Notas Estratégicas</h3>
+            <textarea id="cfg-notes" rows="8" class="modal-input resize-none mb-6"></textarea>
+            <button id="btn-action-notes" class="w-full py-4 rounded-2xl bg-lidium-purple text-white font-black uppercase text-xs tracking-widest">Guardar</button>
+            <button class="w-full py-3 text-lidium-gray text-[10px] font-bold mt-2 btn-close-any-modal uppercase tracking-widest">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ESTADO LOCAL ---
+            let client = {
+                name: "Carlos Mendoza",
+                brand: "TuMarcaOficial",
+                orders: 14,
+                renewalDate: "2026-05-15", // FORMATO YYYY-MM-DD
+                whatsapp: "584247533774",
+                board: "https://asana.com",
+                id: "LP-GR-M-CM26",
+                status: "Activo",
+                plan: "GR",
+                notes: "El cliente solicitó prioridad en banners de Meta Ads."
+            };
+
+            const scanScreen = document.getElementById('scanning-screen');
+            const mainContent = document.getElementById('main-content');
+            
+            setTimeout(() => {
+                scanScreen.style.opacity = '0';
+                scanScreen.style.pointerEvents = 'none'; 
+                setTimeout(() => {
+                    scanScreen.classList.add('hidden');
+                    mainContent.classList.remove('hidden');
+                    setTimeout(() => { mainContent.style.opacity = '1'; }, 50);
+                }, 500); 
+            }, 1000);
+
+            function updateUI() {
+                document.getElementById('display-client-name').textContent = client.name;
+                document.getElementById('display-client-brand').textContent = `@${client.brand.replace('@','')}`;
+                document.getElementById('display-client-id').textContent = client.id;
+                document.getElementById('display-plan-short').textContent = client.plan;
+                document.getElementById('display-orders').textContent = client.orders < 10 ? `0${client.orders}` : client.orders;
+                document.getElementById('display-notes').textContent = `"${client.notes}"`;
+                document.getElementById('btn-link-board').href = client.board;
+                document.getElementById('btn-link-whatsapp').href = `https://wa.me/${client.whatsapp}`;
+                
+                // CALCULAR DÍAS RESTANTES AUTOMÁTICAMENTE
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                const renDate = new Date(client.renewalDate);
+                renDate.setHours(0,0,0,0);
+                
+                const diffTime = renDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const finalDays = diffDays < 0 ? 0 : diffDays;
+                
+                document.getElementById('display-renewal-days').textContent = finalDays < 10 ? `0${finalDays}` : finalDays;
+
+                const words = client.name.split(' ');
+                document.getElementById('client-initials').textContent = (words[0][0] + (words[1] ? words[1][0] : '')).toUpperCase();
+
+                const badge = document.getElementById('status-badge');
+                const text = document.getElementById('status-text');
+                text.textContent = client.status;
+                badge.className = "flex items-center gap-2 font-black text-[11px] uppercase tracking-widest";
+                if(client.status === "Activo") badge.classList.add('text-green-400');
+                else if(client.status === "Pausado") badge.classList.add('text-yellow-500');
+                else badge.classList.add('text-red-500');
+            }
+
+            function openModal(id) {
+                const modal = document.getElementById(id);
+                const backdrop = modal.querySelector('.modal-backdrop');
+                const panel = modal.querySelector('div:not(.modal-backdrop)');
+                modal.classList.remove('hidden');
+                void modal.offsetWidth; 
+                backdrop.classList.add('opacity-100');
+                panel.classList.add('translate-y-0');
+            }
+
+            function closeAllModals() {
+                const modals = document.querySelectorAll('[id^="modal-"]');
+                modals.forEach(modal => {
+                    const backdrop = modal.querySelector('.modal-backdrop');
+                    const panel = modal.querySelector('div:not(.modal-backdrop)');
+                    backdrop.classList.remove('opacity-100');
+                    panel.classList.remove('translate-y-0');
+                    setTimeout(() => modal.classList.add('hidden'), 300);
+                });
+            }
+
+            document.getElementById('btn-open-config').onclick = () => {
+                document.getElementById('cfg-name').value = client.name;
+                document.getElementById('cfg-brand').value = client.brand;
+                document.getElementById('cfg-orders').value = client.orders;
+                document.getElementById('cfg-renewal-date').value = client.renewalDate;
+                document.getElementById('cfg-whatsapp').value = client.whatsapp;
+                document.getElementById('cfg-board').value = client.board;
+                document.getElementById('cfg-plan-code').value = client.plan;
+                openModal('modal-config');
+            };
+
+            document.getElementById('btn-open-billing').onclick = () => openModal('modal-billing');
+            document.getElementById('btn-open-status').onclick = () => openModal('modal-status');
+            document.getElementById('btn-open-notes').onclick = () => {
+                document.getElementById('cfg-notes').value = client.notes;
+                openModal('modal-notes');
+            };
+
+            document.querySelectorAll('.btn-close-any-modal, .modal-backdrop').forEach(el => el.onclick = closeAllModals);
+
+            document.getElementById('btn-action-status').onclick = () => {
+                client.status = document.querySelector('input[name="status-radio"]:checked').value;
+                updateUI();
+                closeAllModals();
+            };
+
+            document.getElementById('btn-action-notes').onclick = () => {
+                client.notes = document.getElementById('cfg-notes').value;
+                updateUI();
+                closeAllModals();
+            };
+
+            document.getElementById('btn-action-config').onclick = () => {
+                client.name = document.getElementById('cfg-name').value;
+                client.brand = document.getElementById('cfg-brand').value;
+                client.orders = parseInt(document.getElementById('cfg-orders').value) || 0;
+                client.renewalDate = document.getElementById('cfg-renewal-date').value;
+                client.whatsapp = document.getElementById('cfg-whatsapp').value;
+                client.board = document.getElementById('cfg-board').value;
+                client.plan = document.getElementById('cfg-plan-code').value.toUpperCase();
+                updateUI();
+                closeAllModals();
+            };
+
+            document.getElementById('btn-action-bill').onclick = () => {
+                const msg = `Hola ${client.name}! 🚀%0A%0ASe ha generado un cobro por: ${document.getElementById('bill-concept').value}%0A💰 *Monto:* $${document.getElementById('bill-amount').value} USD%0A%0AAvísanos cuando envíes el comprobante. 🙏`;
+                window.open(`https://wa.me/${client.whatsapp}?text=${msg}`, '_blank');
+                closeAllModals();
+            };
+
+            document.getElementById('copy-id-btn').onclick = function() {
+                const el = document.createElement('textarea');
+                el.value = client.id;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                this.classList.add('copied');
+                setTimeout(() => this.classList.remove('copied'), 1500);
+            };
+
+            updateUI();
+        });
+    </script>
+</body>
+</html>

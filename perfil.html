@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Perfil LidiumPass | LIDIUM Agencia</title>
+    
+    <!-- Google Fonts: Outfit y Open Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&family=Outfit:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Librería para generar código QR dinámico -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Configuración de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lidium: {
+                            purple: '#7B1FA2',
+                            dark: '#0A0A0A',
+                            gray: '#C0C0C0',
+                            light: '#F5F5F5'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        'open-sans': ['Open Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base y fondos */
+        body {
+            background-color: #050505;
+            color: #F5F5F5;
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+        }
+
+        .orb-1, .orb-2 {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(90px);
+            z-index: -1;
+            opacity: 0.6;
+        }
+        .orb-1 { width: 300px; height: 300px; background: rgba(123, 31, 162, 0.4); top: -50px; left: -50px; }
+        .orb-2 { width: 250px; height: 250px; background: rgba(60, 10, 80, 0.5); bottom: -50px; right: -50px; }
+
+        /* =========================================
+           1. TARJETA FÍSICA (SOLO FLIP CARD ESTABLE)
+           ========================================= */
+        .card-scene {
+            perspective: 1200px; 
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto 0.5rem auto;
+            aspect-ratio: 1.58 / 1; 
+            z-index: 50; 
+            position: relative;
+            cursor: pointer;
+        }
+
+        #flip-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.15); 
+            transform-style: preserve-3d;
+        }
+
+        #flip-wrapper.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .front, .back-physical {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.25rem;
+            background-size: 100% 100%; 
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #111;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+                0 0 30px rgba(123, 31, 162, 0.3);
+        }
+
+        .front { 
+            transform: rotateY(0deg); 
+        }
+        
+        .back-physical { 
+            transform: rotateY(180deg); 
+        }
+
+        /* Brillo animado constante */
+        .card-glare {
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(
+                to right, 
+                rgba(255,255,255,0) 0%, 
+                rgba(255,255,255,0.15) 50%, 
+                rgba(255,255,255,0) 100%
+            );
+            transform: skewX(-25deg);
+            animation: shine 5s infinite;
+            pointer-events: none;
+            z-index: 20; 
+        }
+
+        @keyframes shine {
+            0% { left: -150%; }
+            20% { left: 200%; }
+            100% { left: 200%; }
+        }
+
+        /* =========================================
+           2. PANEL DE DATOS (GLASSMORPHISM)
+           ========================================= */
+        .digital-dashboard {
+            background: linear-gradient(145deg, rgba(30, 30, 30, 0.8) 0%, rgba(15, 15, 15, 0.9) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+            position: relative; 
+            z-index: 10; 
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(123, 31, 162, 0.5); }
+
+        .text-gradient-gold {
+            background: linear-gradient(135deg, #FFD700 0%, #FDB931 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+        }
+        .action-btn:active { background: rgba(123, 31, 162, 0.2); border-color: rgba(123, 31, 162, 0.5); transform: translateY(-2px); }
+        
+        .btn-primary { 
+            background: linear-gradient(135deg, #8E24AA 0%, #6A1B9A 100%); 
+            box-shadow: 0 10px 20px rgba(123, 31, 162, 0.3); 
+            transition: all 0.3s ease; 
+            position: relative;
+            z-index: 10;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        .status-dot { animation: pulse-green 2s infinite; }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        #scanning-screen {
+            position: fixed; inset: 0; background: #0A0A0A; z-index: 999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .scan-line {
+            width: 150px; height: 2px; background: #7B1FA2;
+            box-shadow: 0 0 10px #7B1FA2, 0 0 20px #7B1FA2; position: absolute;
+            animation: scan 1.5s ease-in-out infinite alternate;
+        }
+        @keyframes scan { 0% { transform: translateY(-40px); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(40px); opacity: 0; } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-4 pt-8 sm:justify-center">
+
+    <div class="orb-1"></div>
+    <div class="orb-2"></div>
+
+    <div id="scanning-screen">
+        <div class="relative w-24 h-24 flex items-center justify-center mb-6">
+            <i class="fa-solid fa-qrcode text-5xl text-white/20"></i>
+            <div class="scan-line"></div>
+        </div>
+        <p class="text-lidium-purple font-medium tracking-widest uppercase text-sm animate-pulse">Autenticando credencial...</p>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div id="main-content" class="w-full max-w-md opacity-0 transition-opacity duration-1000 hidden">
+        
+        <div class="text-center mb-6">
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <svg width="24" height="24" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 0L24.4903 15.5097L40 20L24.4903 24.4903L20 40L15.5097 24.4903L0 20L15.5097 15.5097L20 0Z" fill="#7B1FA2"/>
+                </svg>
+                <h1 class="text-xl font-bold tracking-widest text-white">LIDIUM</h1>
+            </div>
+            <p class="text-lidium-gray text-xs uppercase tracking-[0.2em] opacity-50">Acceso Verificado</p>
+        </div>
+
+        <!-- TARJETA FÍSICA EN SU CAJA -->
+        <div class="card-scene" id="card-click-area">
+            <div id="flip-wrapper">
+                
+                <!-- CARA FRONTAL -->
+                <div class="front" id="card-front-design">
+                    <div class="absolute bottom-2.5 right-2.5 bg-white p-1.5 rounded-lg shadow-xl z-10">
+                        <!-- El QR dinámico -->
+                        <div id="front-card-qrcode" class="w-[60px] h-[60px]"></div>
+                    </div>
+                    <div class="card-glare"></div>
+                </div>
+
+                <!-- CARA TRASERA -->
+                <div class="back-physical relative" id="card-back-design">
+                    <div class="absolute bottom-[70px] left-6 z-10 w-[80%] flex flex-col gap-2">
+                        <p class="text-white font-open-sans font-bold text-[12px] leading-none tracking-tight drop-shadow-md truncate" id="back-card-name">[ CARGANDO... ]</p>
+                        <p class="text-white font-open-sans font-bold text-[12px] tracking-tight drop-shadow-md" id="back-card-id">[ ID: LP-XXXX ]</p>
+                        <p class="text-white font-open-sans font-bold text-[12px] tracking-tight drop-shadow-md" id="back-card-member">[ MIEMBRO DESDE 2026 ]</p>
+                        <p class="text-white font-open-sans font-bold text-[12px] tracking-tight drop-shadow-md" id="back-card-renovation">[ RENOVACIÓN: ... ]</p>
+                    </div>
+                    <div class="card-glare"></div>
+                </div>
+
+            </div>
+        </div>
+        
+        <p class="text-center text-[10px] text-lidium-gray mb-6 animate-bounce relative z-20">
+            <i class="fa-solid fa-hand-pointer mr-1"></i> Toca la tarjeta para ver el reverso
+        </p>
+        
+        <!-- DASHBOARD DE USUARIO -->
+        <div class="digital-dashboard rounded-3xl p-6 mb-4 relative z-10">
+            
+            <div class="flex justify-between items-center border-b border-white/10 pb-3 mb-4">
+                <span class="text-[10px] font-bold tracking-widest text-lidium-gray uppercase">Identidad Digital</span>
+                <div class="flex items-center gap-2 bg-green-500/10 px-2 py-1 rounded-full border border-green-500/20">
+                    <div class="w-1.5 h-1.5 bg-green-500 rounded-full status-dot"></div>
+                    <span class="text-green-400 text-[9px] font-semibold">EN LÍNEA</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-lidium-purple to-black border border-white/10 flex items-center justify-center shadow-lg">
+                    <span class="text-lg font-bold text-white" id="client-avatar">LD</span>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-white leading-tight" id="client-name">Cargando...</h2>
+                    <p class="text-lidium-purple font-medium text-[11px] mt-0.5" id="client-brand"></p>
+                </div>
+            </div>
+
+            <div class="bg-black/40 rounded-xl p-3 border border-white/5">
+                <div class="grid grid-cols-2 gap-y-4 gap-x-2">
+                    <div>
+                        <p class="text-[8px] text-lidium-gray uppercase tracking-wider mb-1">ID Cliente</p>
+                        <p class="text-white font-mono text-[11px] display-id">LP-XXXX</p>
+                    </div>
+                    <div>
+                        <p class="text-[8px] text-lidium-gray uppercase tracking-wider mb-1">Plan Actual</p>
+                        <p class="text-gradient-gold font-bold text-[11px] display-plan">Pass GROWTH</p>
+                    </div>
+                    <div>
+                        <p class="text-[8px] text-lidium-gray uppercase tracking-wider mb-1">Renovación</p>
+                        <p class="text-white text-[11px] display-date">Calculando...</p>
+                    </div>
+                    <div>
+                        <p class="text-[8px] text-lidium-gray uppercase tracking-wider mb-1">Límites</p>
+                        <p class="text-white text-[11px]"><i class="fa-solid fa-infinity text-lidium-purple mr-1"></i> Ilimitadas</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="space-y-3 w-full max-w-sm mx-auto relative z-10">
+            <a href="#" id="btn-dashboard" class="btn-primary w-full py-4 rounded-xl text-white font-bold tracking-wide flex justify-center items-center gap-3">
+                <i class="fa-brands fa-trello text-lg"></i>
+                Ir a mi Tablero de Diseño
+            </a>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-billing" class="action-btn w-full py-3 rounded-xl text-lidium-light text-sm font-semibold flex flex-col items-center justify-center gap-1">
+                    <i class="fa-solid fa-file-invoice text-lidium-gray text-lg"></i>
+                    Facturación
+                </button>
+                <button id="btn-support" class="action-btn w-full py-3 rounded-xl text-lidium-light text-sm font-semibold flex flex-col items-center justify-center gap-1">
+                    <i class="fa-solid fa-headset text-lidium-gray text-lg"></i>
+                    Soporte
+                </button>
+            </div>
+        </div>
+
+        <footer class="mt-8 text-center text-lidium-gray text-[10px] opacity-60 pb-8 relative z-10">
+            <p>Esta credencial es personal e intransferible.</p>
+            <a url="https://www.lidiumagencia.com/terminos-y-condiciones-de-servicio-de-lidium/">Sujeto a Términos y Condiciones</a>
+            <p class="mt-1">© 2026 LIDIUM Agencia</p>
+        </footer>
+    </div>
+
+    <!-- MODAL: FACTURACIÓN -->
+    <div id="billing-modal" class="fixed inset-0 z-50 hidden items-end justify-center pb-0 sm:pb-8">
+        <div id="billing-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-md opacity-0 transition-opacity duration-300"></div>
+        <div id="billing-panel" class="relative w-full max-w-sm bg-[#0A0A0A]/95 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 transform translate-y-full transition-transform duration-300 ease-out shadow-[0_-10px_40px_rgba(123,31,162,0.15)] flex flex-col max-h-[90vh]">
+            
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6 shrink-0"></div>
+            
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h3 class="text-xl font-bold text-white">Facturación</h3>
+                <button id="close-billing" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white hover:bg-white/10 transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="overflow-y-auto pr-2 pb-2 custom-scrollbar">
+                
+                <div class="bg-gradient-to-br from-lidium-purple/20 to-transparent border border-lidium-purple/30 rounded-2xl p-4 relative overflow-hidden mb-5">
+                    <div class="absolute -top-10 -right-10 w-24 h-24 bg-lidium-purple/40 blur-2xl rounded-full"></div>
+                    <div class="flex justify-between items-start mb-2 relative z-10">
+                        <div>
+                            <p class="text-[10px] text-lidium-light uppercase tracking-widest mb-1">Plan Actual</p>
+                            <p class="text-lg font-bold text-gradient-gold display-plan">Pass GROWTH</p>
+                        </div>
+                        <span class="bg-green-500/20 text-green-400 border border-green-500/30 text-[10px] font-bold px-2 py-1 rounded">ACTIVO</span>
+                    </div>
+                    <div class="flex justify-between items-end mt-4 relative z-10">
+                        <div>
+                            <p class="text-[10px] text-lidium-gray uppercase tracking-widest mb-1">Próximo Cobro</p>
+                            <p class="text-sm text-white display-date">Calculando...</p>
+                        </div>
+                        <p class="text-2xl font-bold text-white display-price">$699<span class="text-xs text-lidium-gray font-normal">/mes</span></p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-[10px] text-lidium-gray uppercase tracking-widest mb-3 font-semibold">Métodos de Pago Aceptados</h4>
+                    <div class="space-y-2">
+                        
+                        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between hover:bg-white/10 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-purple-600/20 flex items-center justify-center text-purple-400">
+                                    <i class="fa-solid fa-money-bill-transfer text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-white font-bold">Zelle</p>
+                                    <p class="text-[10px] text-lidium-gray">pagos@lidiumagencia.com</p>
+                                </div>
+                            </div>
+                            <button class="copy-btn w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white transition-colors" data-clipboard="pagos@lidiumagencia.com" title="Copiar Correo">
+                                <i class="fa-regular fa-copy text-xs pointer-events-none"></i>
+                            </button>
+                        </div>
+
+                        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between hover:bg-white/10 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-yellow-500/20 flex items-center justify-center text-yellow-500">
+                                    <i class="fa-brands fa-btc text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-white font-bold">Binance Pay (USDT)</p>
+                                    <p class="text-[10px] text-lidium-gray">Pay ID: 51993595</p>
+                                </div>
+                            </div>
+                            <button class="copy-btn w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white transition-colors" data-clipboard="51993595" title="Copiar ID">
+                                <i class="fa-regular fa-copy text-xs pointer-events-none"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between hover:bg-white/10 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400">
+                                    <i class="fa-brands fa-paypal text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-white font-bold">PayPal</p>
+                                    <p class="text-[10px] text-lidium-gray">pagos@lidiumagencia.com</p>
+                                </div>
+                            </div>
+                            <button class="copy-btn w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white transition-colors" data-clipboard="pagos@lidiumagencia.com" title="Copiar Correo">
+                                <i class="fa-regular fa-copy text-xs pointer-events-none"></i>
+                            </button>
+                        </div>
+
+                        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between hover:bg-white/10 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-pink-500/20 flex items-center justify-center text-pink-400">
+                                    <i class="fa-solid fa-mobile-button text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-white font-bold">Nequi</p>
+                                    <p class="text-[10px] text-lidium-gray">+57 322 409 3689</p> </div>
+                            </div>
+                            <button class="copy-btn w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white transition-colors" data-clipboard="3224093689" title="Copiar Teléfono"> <i class="fa-regular fa-copy text-xs pointer-events-none"></i>
+                            </button>
+                        </div>
+
+                        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between hover:bg-white/10 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center text-green-400">
+                                    <i class="fa-solid fa-building-columns text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-white font-bold">Pago Móvil (Bs)</p>
+                                    <p class="text-[10px] text-lidium-gray">0424-7533774 | V-24777029 | Mercantil</p>
+                                </div>
+                            </div>
+                            <button class="copy-btn w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white transition-colors" data-clipboard="04247533774 24777029 Mercantil" title="Copiar Datos">
+                                <i class="fa-regular fa-copy text-xs pointer-events-none"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <a href="https://wa.me/584247533774?text=Hola%20equipo%20Lidium!%20Acabo%20de%20realizar%20el%20pago%20de%20mi%20LidiumPass.%20Adjunto%20el%20comprobante." target="_blank" class="w-full py-4 mt-4 border border-green-500/30 bg-green-500/10 rounded-xl text-green-400 text-xs font-bold hover:bg-green-500/20 transition-colors flex items-center justify-center gap-2 shrink-0">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                Reportar Pago (Comprobante)
+            </a>
+
+        </div>
+    </div>
+
+    <!-- MODAL SOPORTE -->
+    <div id="support-modal" class="fixed inset-0 z-50 hidden items-end justify-center pb-0 sm:pb-8">
+        <div id="support-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-md opacity-0 transition-opacity duration-300"></div>
+        <div id="support-panel" class="relative w-full max-w-sm bg-[#0A0A0A]/95 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 transform translate-y-full transition-transform duration-300 ease-out shadow-[0_-10px_40px_rgba(123,31,162,0.15)]">
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6"></div>
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-white">Soporte Lidium</h3>
+                <button id="close-support" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-lidium-gray hover:text-white hover:bg-white/10 transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3">
+                <p class="text-xs text-lidium-gray mb-4">¿En qué podemos ayudarte hoy?</p>
+                
+                <a href="https://wa.me/584247533774" target="_blank" class="w-full p-4 rounded-2xl bg-green-500/10 border border-green-500/20 hover:bg-green-500/20 transition-colors flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center text-green-400">
+                        <i class="fa-brands fa-whatsapp text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-white font-bold text-sm">WhatsApp</p>
+                        <p class="text-[10px] text-lidium-gray">Consultas rápidas o dudas puntuales</p>
+                    </div>
+                </a>
+
+                <a href="mailto:pass@lidiumagencia.com" class="w-full p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-lidium-light">
+                        <i class="fa-solid fa-envelope text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-white font-bold text-sm">Correo Electrónico</p>
+                        <p class="text-[10px] text-lidium-gray">Para temas formales o envío de archivos</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const scanScreen = document.getElementById('scanning-screen');
+            const mainContent = document.getElementById('main-content');
+            
+            // ==========================================
+            // LÓGICA DE EXTRACCIÓN DE DATOS
+            // ==========================================
+            const urlParams = new URLSearchParams(window.location.search);
+            const clientPlan = urlParams.get('p') || 'GR';
+            
+            // TUS ENLACES DE IMÁGENES
+            const planConfig = {
+                'ES': { 
+                    name: 'Pass ESENCIAL', price: '$349', 
+                    imgFront: 'https://www.lidiumagencia.com/wp-content/uploads/2026/03/esencial-frente.png', 
+                    imgBack: 'https://www.lidiumagencia.com/wp-content/uploads/2026/03/esencial-reverso.png' 
+                },
+                'GR': { 
+                    name: 'Pass GROWTH', price: '$699', 
+                    imgFront: 'https://www.lidiumagencia.com/wp-content/uploads/2026/03/growth-frente.png', 
+                    imgBack: 'https://www.lidiumagencia.com/wp-content/uploads/2026/03/growth-reverso.png' 
+                },
+                'AP': { 
+                    name: 'Pass AGENCY PARTNER', price: '$990', 
+                    imgFront: 'https://www.lidiumagencia.com/wp-content/uploads/2026/03/partner-frente.png', 
+                    imgBack: 'https://www.lidiumagencia.com/wp-content/uploads/2026/03/partner-reverso.png' 
+                }
+            };
+            
+            const currentPlan = planConfig[clientPlan] || planConfig['GR'];
+
+            const cardFront = document.getElementById('card-front-design');
+            const cardBack = document.getElementById('card-back-design');
+            
+            if (cardFront) cardFront.style.backgroundImage = `url('${currentPlan.imgFront}')`;
+            if (cardBack) cardBack.style.backgroundImage = `url('${currentPlan.imgBack}')`;
+
+            const clientId = urlParams.get('id') || 'LP-GR-M-CM26';
+            const clientName = urlParams.get('n') || 'Carlos Mendoza';
+            const clientBrand = urlParams.get('br') || '';
+            const dashboardLink = urlParams.get('d') || '#';
+
+            // --- INYECCIÓN QR ---
+            const qrContainer = document.getElementById('front-card-qrcode');
+            if (qrContainer) {
+                new QRCode(qrContainer, {
+                    text: window.location.href, 
+                    width: 60,
+                    height: 60,
+                    colorDark : "#0A0A0A",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.L 
+                });
+            }
+
+            // --- FECHAS ---
+            const creationDate = new Date();
+            const memberYear = creationDate.getFullYear();
+            const renewDate = new Date();
+            renewDate.setMonth(renewDate.getMonth() + 1);
+            const dateOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+            const nextBillingDate = renewDate.toLocaleDateString('es-ES', dateOptions);
+
+            // --- INYECCIÓN TRASERA (Open Sans Bold) ---
+            const backName = document.getElementById('back-card-name');
+            const backId = document.getElementById('back-card-id');
+            const backMember = document.getElementById('back-card-member');
+            const backRenovation = document.getElementById('back-card-renovation');
+
+            if(backName) backName.textContent = `[${clientName.toUpperCase()}]`;
+            if(backId) backId.textContent = `[${clientId}]`;
+            if(backMember) backMember.textContent = `[${memberYear}]`;
+            if(backRenovation) backRenovation.textContent = `[${nextBillingDate.toUpperCase()}]`;
+
+            // --- DASHBOARD ---
+            const uiClientName = document.getElementById('client-name');
+            const uiClientBrand = document.getElementById('client-brand');
+            const uiBtnDashboard = document.getElementById('btn-dashboard');
+            const uiClientAvatar = document.getElementById('client-avatar');
+
+            if(uiClientName) uiClientName.textContent = clientName;
+            if(uiClientBrand) uiClientBrand.textContent = clientBrand ? `@${clientBrand}` : 'Cliente VIP';
+            
+            document.querySelectorAll('.display-id').forEach(el => el.textContent = clientId);
+            if(uiBtnDashboard) uiBtnDashboard.href = dashboardLink;
+
+            const nameParts = clientName.split(' ');
+            let initials = 'LD';
+            if (nameParts.length > 1) {
+                initials = nameParts[0][0] + nameParts[nameParts.length - 1][0];
+            } else if (nameParts[0] && nameParts[0].length > 1) {
+                initials = nameParts[0].substring(0, 2);
+            }
+            if(uiClientAvatar) uiClientAvatar.textContent = initials.toUpperCase();
+            
+            document.querySelectorAll('.display-plan').forEach(el => el.innerHTML = `<i class="fa-solid fa-crown text-[8px] mr-1"></i> ${currentPlan.name}`);
+            document.querySelectorAll('.display-price').forEach(el => el.innerHTML = `${currentPlan.price}<span class="text-xs text-lidium-gray font-normal">/mes</span>`);
+            document.querySelectorAll('.display-date').forEach(el => el.textContent = nextBillingDate);
+
+            // ==========================================
+            // LOGICA UI
+            // ==========================================
+            setTimeout(() => {
+                scanScreen.style.opacity = '0';
+                setTimeout(() => {
+                    scanScreen.style.display = 'none';
+                    mainContent.classList.remove('hidden');
+                    setTimeout(() => { mainContent.style.opacity = '1'; }, 50);
+                }, 500); 
+            }, 1500);
+
+            const cardClickArea = document.getElementById('card-click-area');
+            const flipWrapper = document.getElementById('flip-wrapper');
+
+            if(cardClickArea && flipWrapper) {
+                cardClickArea.addEventListener('click', () => {
+                    flipWrapper.classList.toggle('is-flipped');
+                });
+            }
+
+            document.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const textToCopy = btn.getAttribute('data-clipboard');
+                    const tempInput = document.createElement('input');
+                    tempInput.value = textToCopy;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    const icon = btn.querySelector('i');
+                    if(icon) {
+                        icon.className = 'fa-solid fa-check text-green-400 text-xs pointer-events-none';
+                        setTimeout(() => { icon.className = 'fa-regular fa-copy text-xs pointer-events-none'; }, 2000);
+                    }
+                });
+            });
+
+            function setupModal(btnId, modalId, backdropId, panelId, closeId) {
+                const btn = document.getElementById(btnId);
+                const modal = document.getElementById(modalId);
+                const backdrop = document.getElementById(backdropId);
+                const panel = document.getElementById(panelId);
+                const closeBtn = document.getElementById(closeId);
+                if(!btn || !modal || !backdrop || !panel || !closeBtn) return;
+                function open() {
+                    modal.classList.remove('hidden'); modal.classList.add('flex');
+                    void modal.offsetWidth; backdrop.classList.remove('opacity-0'); backdrop.classList.add('opacity-100');
+                    panel.classList.remove('translate-y-full'); panel.classList.add('translate-y-0');
+                }
+                function close() {
+                    backdrop.classList.remove('opacity-100'); backdrop.classList.add('opacity-0');
+                    panel.classList.remove('translate-y-0'); panel.classList.add('translate-y-full');
+                    setTimeout(() => { modal.classList.remove('flex'); modal.classList.add('hidden'); }, 300);
+                }
+                btn.addEventListener('click', (e) => { e.preventDefault(); open(); });
+                closeBtn.addEventListener('click', close);
+                backdrop.addEventListener('click', close);
+            }
+            setupModal('btn-billing', 'billing-modal', 'billing-backdrop', 'billing-panel', 'close-billing');
+            setupModal('btn-support', 'support-modal', 'support-backdrop', 'support-panel', 'close-support');
+        });
+    </script>
+</body>
+</html>

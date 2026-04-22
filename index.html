@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LidiumPass | Portal de Acceso</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Librería para escanear QR (Cámara y Archivos) -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lidium: {
+                            purple: '#7B1FA2',
+                            dark: '#0A0A0A',
+                            gray: '#C0C0C0',
+                            light: '#F5F5F5'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #F5F5F5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Orbes de luz de fondo */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.5;
+            animation: pulse 8s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 500px; height: 500px; background: rgba(123, 31, 162, 0.2); top: -150px; left: -150px; }
+        .orb-2 { width: 400px; height: 400px; background: rgba(60, 10, 80, 0.3); bottom: -100px; right: -100px; animation-delay: -4s; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.4; }
+            100% { transform: scale(1.1); opacity: 0.6; }
+        }
+
+        .glass-gate {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+        }
+
+        /* Estilos del escáner */
+        #reader {
+            width: 100% !important;
+            border: none !important;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            background: #000 !important;
+        }
+        #reader video {
+            border-radius: 1.5rem !important;
+            object-fit: cover !important;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <main class="glass-gate w-full max-w-md rounded-[2.5rem] p-8 text-center relative z-10 animate-in fade-in duration-1000">
+        
+        <div class="flex justify-center mb-6">
+            <div class="relative">
+                <div class="absolute -inset-2 bg-lidium-purple rounded-full blur opacity-20 transition duration-1000"></div>
+                <img src="https://www.lidiumagencia.com/wp-content/uploads/2026/04/lidiumpass.png" 
+                     alt="Lidium Logo" 
+                     class="h-8 w-auto relative drop-shadow-2xl">
+            </div>
+        </div>
+
+        <p class="text-lidium-gray text-[10px] uppercase tracking-[0.4em] font-bold mb-10 opacity-60">Portal de Acceso</p>
+
+        <div id="portal-content">
+            
+                        <!-- VISTA INICIAL -->
+            <div id="initial-view" class="space-y-6">
+                <div class="bg-white/5 border border-white/5 rounded-3xl p-6 mb-8">
+                    <p class="text-sm text-lidium-light leading-relaxed font-medium">
+                        Bienvenido al ecosistema <b>LIDIUM.</b> Escanea tu Tarjeta/QR o utiliza el enlace de acceso directo proporcionado para validar tu identidad y acceder a tus proyectos.
+                    </p>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="space-y-3">
+                    <button id="start-scan" class="w-full py-4 rounded-2xl bg-lidium-purple text-white font-black uppercase text-xs tracking-widest shadow-xl shadow-purple-900/40 flex items-center justify-center gap-3 hover:bg-purple-700 transition-all active:scale-95">
+                        <i class="fa-solid fa-camera"></i> Escanear
+                    </button>
+
+                    <button id="trigger-upload" class="w-full py-4 rounded-2xl bg-white/5 border border-white/10 text-lidium-gray font-bold uppercase text-[10px] tracking-widest flex items-center justify-center gap-3 hover:bg-white/10 transition-all active:scale-95">
+                        <i class="fa-solid fa-file-arrow-up"></i> Subir Tarjeta Digital
+                    </button>
+                    <!-- Input de archivo oculto -->
+                    <input type="file" id="qr-input-file" accept="image/*" class="hidden">
+                </div>
+
+                <div class="pt-6">
+                    <a href="https://lidiumagencia.com" class="text-lidium-gray text-[9px] font-bold uppercase tracking-widest hover:text-white transition-colors">
+                        Visitar lidiumagencia.com <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- VISTA DEL ESCÁNER DE CÁMARA -->
+            <div id="scanner-view" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div id="reader" class="mb-6 shadow-2xl"></div>
+                
+                <button id="stop-scan" class="bg-white/5 border border-white/10 px-6 py-3 rounded-full text-lidium-gray text-[10px] font-bold uppercase tracking-widest hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark mr-1"></i> Cancelar
+                </button>
+            </div>
+
+            <!-- VISTA DE CARGA (Para proceso de archivo) -->
+            <div id="loading-view" class="hidden py-10">
+                <div class="w-12 h-12 border-4 border-lidium-purple border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p class="text-xs text-lidium-gray uppercase tracking-widest font-bold">Validando Imagen...</p>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="fixed bottom-8 text-center w-full text-lidium-gray text-[9px] uppercase tracking-widest opacity-20">
+        © 2026 LIDIUM AGENCIA | ACCESO RESTRINGIDO
+    </footer>
+
+    <script>
+        const initialView = document.getElementById('initial-view');
+        const scannerView = document.getElementById('scanner-view');
+        const loadingView = document.getElementById('loading-view');
+        
+        const startBtn = document.getElementById('start-scan');
+        const stopBtn = document.getElementById('stop-scan');
+        const triggerUpload = document.getElementById('trigger-upload');
+        const fileInput = document.getElementById('qr-input-file');
+        
+        let html5QrCode;
+
+        // Función para manejar la validación y redirección
+        function processScanResult(decodedText) {
+            if (decodedText.includes('pass.lidiumagencia.com') || decodedText.includes('perfil.html')) {
+                window.location.href = decodedText;
+                return true;
+            } else {
+                showError();
+                return false;
+            }
+        }
+
+        // Mostrar error visual en el botón
+        function showError() {
+            const btn = document.getElementById('start-scan');
+            const originalText = btn.innerHTML;
+            btn.className = "w-full py-4 rounded-2xl bg-red-600 text-white font-black uppercase text-xs tracking-widest shadow-xl flex items-center justify-center gap-3";
+            btn.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Tarjeta No Válida';
+            
+            scannerView.classList.add('hidden');
+            loadingView.classList.add('hidden');
+            initialView.classList.remove('hidden');
+
+            setTimeout(() => {
+                btn.className = "w-full py-4 rounded-2xl bg-lidium-purple text-white font-black uppercase text-xs tracking-widest shadow-xl shadow-purple-900/40 flex items-center justify-center gap-3 hover:bg-purple-700 transition-all";
+                btn.innerHTML = originalText;
+            }, 3000);
+        }
+
+        // --- LÓGICA DE CÁMARA ---
+        startBtn.addEventListener('click', () => {
+            initialView.classList.add('hidden');
+            scannerView.classList.remove('hidden');
+            
+            html5QrCode = new Html5Qrcode("reader");
+            
+            const config = { 
+                fps: 15, 
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0
+            };
+
+            html5QrCode.start({ facingMode: "environment" }, config, (decodedText) => {
+                html5QrCode.stop().then(() => {
+                    processScanResult(decodedText);
+                });
+            })
+            .catch(err => {
+                alert("Error: Asegúrate de permitir el acceso a la cámara.");
+                location.reload();
+            });
+        });
+
+        stopBtn.addEventListener('click', async () => {
+            if (html5QrCode) {
+                await html5QrCode.stop().catch(() => {});
+            }
+            scannerView.classList.add('hidden');
+            initialView.classList.remove('hidden');
+        });
+
+        // --- LÓGICA DE SUBIDA DE ARCHIVO ---
+        triggerUpload.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', e => {
+            if (e.target.files.length === 0) return;
+
+            const imageFile = e.target.files[0];
+            initialView.classList.add('hidden');
+            loadingView.classList.remove('hidden');
+
+            const temporaryScanner = new Html5Qrcode("reader");
+            
+            temporaryScanner.scanFile(imageFile, true)
+                .then(decodedText => {
+                    processScanResult(decodedText);
+                })
+                .catch(err => {
+                    console.error("No se encontró QR en la imagen", err);
+                    showError();
+                });
+        });
+    </script>
+</body>
+</html>
